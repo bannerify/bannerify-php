@@ -89,6 +89,20 @@ foreach ($vectors['golden'] as $golden) {
     });
 }
 
+foreach ($vectors['videoGolden'] as $golden) {
+    $check('builds the golden video URL: ' . $golden['name'], function () use ($signer, $golden, $assertSame) {
+        $options = ['nocache' => $golden['nocache']];
+        if ($golden['format'] !== null) {
+            $options['format'] = $golden['format'];
+        }
+        if ($golden['modifications'] !== null) {
+            $options['modifications'] = $golden['modifications'];
+        }
+
+        $assertSame($golden['url'], $signer->generateVideoSignedUrl($golden['templateId'], $options));
+    });
+}
+
 $check('signs the sorted query', function () use ($signer, $vectors, $assertSame) {
     $url = $signer->generateImageSignedUrl('tpl_x', [
         'format' => 'jpeg',

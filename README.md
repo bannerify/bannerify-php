@@ -151,6 +151,23 @@ foreach ($client->watchVideo('vid_xxx') as $event) {
 }
 ```
 
+### Video Links
+
+A signed URL of a video template plays the video without a request from your server. The video link (`m3u8`, the default) is an HLS playlist: it starts to play while the video renders, and plays at once when the same video rendered before. An edit renders again only the seconds it changes. `mp4` redirects to the MP4 once it rendered, for videos of up to 15 seconds. Video links are for the Scale and Enterprise plans.
+
+```php
+$videoUrl = $client->generateVideoSignedUrl('tpl_xxxxxxxxx', [
+    'modifications' => [
+        ['name' => 'title', 'text' => 'Dynamic Title']
+    ],
+]);
+
+// Safari plays HLS in a <video>; other browsers need an HLS player such as hls.js
+echo "<video src='{$videoUrl}' controls></video>";
+
+$mp4Url = $client->generateVideoSignedUrl('tpl_xxxxxxxxx', ['format' => 'mp4']);
+```
+
 ### Error Handling
 
 ```php
@@ -244,6 +261,12 @@ Returns `['result' => ['id', 'status', 'url'?, 'error'?]]` or `['error' => [...]
 
 ```php
 generateImageSignedUrl(string $templateId, array $options = []): string
+```
+
+### generateVideoSignedUrl
+
+```php
+generateVideoSignedUrl(string $templateId, array $options = []): string // format: 'm3u8' (the default) or 'mp4'
 ```
 
 ## Examples

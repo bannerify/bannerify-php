@@ -373,12 +373,7 @@ class Client
      */
     public function generateImageSignedUrl(string $templateId, array $options = []): string
     {
-        $apiKeyHashed = hash('sha256', $this->apiKey);
-
-        $params = [
-            'apiKeyHashed' => $apiKeyHashed,
-            'templateId' => $templateId,
-        ];
+        $params = [];
 
         if (isset($options['format'])) {
             $format = $this->normalizeFormat($options['format']);
@@ -396,6 +391,50 @@ class Client
             $params['nocache'] = 'true';
         }
 
+        return $this->signedUrl($templateId, $params);
+    }
+
+    /**
+     * Generate a signed URL of a video template, without a request. With 'm3u8' (the default) it is
+     * the video link, an HLS playlist that starts to play while the video renders. With 'mp4' it
+     * redirects to the MP4 once it rendered, for videos of up to 15 seconds.
+     *
+     * @param string $templateId Template ID of a video template
+     * @param array $options Options including modifications, format ('m3u8','mp4'), nocache
+     * @return string The signed URL
+     */
+    public function generateVideoSignedUrl(string $templateId, array $options = []): string
+    {
+        $params = [];
+
+        if (isset($options['format'])) {
+            $format = strtolower((string) $options['format']);
+            if (!in_array($format, ['m3u8', 'mp4'], true)) {
+                throw new InvalidArgumentException('format must be one of: m3u8, mp4');
+            }
+            $params['format'] = $format;
+        }
+
+        if (isset($options['modifications'])) {
+            $params['modifications'] = json_encode($options['modifications']);
+        }
+
+        if (isset($options['nocache']) && $options['nocache']) {
+            $params['nocache'] = 'true';
+        }
+
+        return $this->signedUrl($templateId, $params);
+    }
+
+    /**
+     * The URL of /templates/signedurl with the parameters, signed with the API key.
+     *
+     * @param array<string, string> $params
+     */
+    private function signedUrl(string $templateId, array $params): string
+    {
+        $params['apiKeyHashed'] = hash('sha256', $this->apiKey);
+        $params['templateId'] = $templateId;
         ksort($params);
 
         // HMAC keyed with the API key, so the URL can be shared without
