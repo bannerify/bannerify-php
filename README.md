@@ -248,7 +248,7 @@ Each method returns `['result' => ...]`, or `['error' => ['code', 'message', 'do
 | `renderAndWaitVideo(string $templateId, array $options = []): array` | Renders a video and returns the URL of the MP4. |
 | `createVideo(string $templateId, array $modifications = []): array` | Starts a video and returns `['id', 'status' => 'queued']` at once. |
 | `watchVideo(string $id): Generator` | Yields the events of `renderVideo` again, from the latest one, without `created`. |
-| `generateImageSignedUrl(string $templateId, array $options = []): string` | Makes the URL of an image, without a request. Options: `modifications`, `format` (`png`, `jpeg`, `webp`), `nocache`. |
+| `generateImageSignedUrl(string $templateId, array $options = []): string` | Makes the URL of an image, without a request. Options: `modifications`, `format` (`png`, `jpeg`, `webp`), `quality` (1-100, for `jpeg` and `webp`), `frame` (the frame of a video template to draw, from 0), `nocache`. |
 | `generateVideoSignedUrl(string $templateId, array $options = []): string` | Makes the URL of a video, without a request. Options: `modifications`, `format` (`m3u8`, the default, or `mp4`), `nocache`. |
 
 ## Examples

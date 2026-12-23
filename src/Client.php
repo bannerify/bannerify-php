@@ -22,7 +22,7 @@ class Client
 {
     use Operations;
 
-    public const VERSION = '0.5.0';
+    public const VERSION = '0.6.0';
 
     private const SUPPORTED_FORMATS = ['png', 'jpeg', 'webp'];
 
@@ -225,7 +225,7 @@ class Client
      * Generate a signed URL for on-demand image generation
      * 
      * @param string $templateId Template ID
-     * @param array $options Options including modifications, format ('png','jpeg','webp'), nocache
+     * @param array $options Options including modifications, format ('png','jpeg','webp'), quality (1-100, for jpeg and webp), frame (of a video template, from 0), nocache
      * @return string The signed URL
      */
     public function generateImageSignedUrl(string $templateId, array $options = []): string
@@ -242,6 +242,12 @@ class Client
 
         if (isset($options['modifications'])) {
             $params['modifications'] = json_encode($options['modifications']);
+        }
+
+        foreach (['quality', 'frame'] as $name) {
+            if (isset($options[$name])) {
+                $params[$name] = (string) $options[$name];
+            }
         }
 
         if (isset($options['nocache']) && $options['nocache']) {

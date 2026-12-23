@@ -80,10 +80,8 @@ foreach ($vectors['encoded'] as $vector) {
 
 foreach ($vectors['golden'] as $golden) {
     $check('builds the golden URL: ' . $golden['name'], function () use ($signer, $golden, $assertSame) {
-        $options = ['format' => $golden['format']];
-        if ($golden['modifications'] !== null) {
-            $options['modifications'] = $golden['modifications'];
-        }
+        $names = ['format', 'modifications', 'quality', 'frame', 'nocache'];
+        $options = array_intersect_key($golden, array_flip($names));
 
         $assertSame($golden['url'], $signer->generateImageSignedUrl($golden['templateId'], $options));
     });
