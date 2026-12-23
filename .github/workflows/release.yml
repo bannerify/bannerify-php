@@ -1,0 +1,47 @@
+name: Release
+
+# Every push to main is tested. A Client::VERSION without a tag gets one, and Packagist reads it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency: release-${{ github.ref }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ["8.1", "8.5"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+      - run: composer update --no-interaction --prefer-dist
+      - run: php tests/run.php
+
+  release:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the tag and the GitHub release
+    steps:
+      - uses: actions/checkout@v6
+      - name: Tag a new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGIST_TOKEN: ${{ secrets.PACKAGIST_TOKEN }}
+        run: |
+          version=$(sed -nE "s/.*const VERSION = '([^']+)'.*/\1/p" src/Client.php)
+          if [ -n "$(git ls-remote --tags origin "v$version")" ]; then
+            echo "v$version exists"
+            exit 0
+          fi
+          gh release create "v$version" --target "$GITHUB_SHA" --generate-notes
+          curl -sf https://packagist.org/api/update-package \
+            -H "Authorization: Bearer ducan-ne:$PACKAGIST_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"repository":{"url":"https://packagist.org/packages/bannerify/bannerify"}}'
