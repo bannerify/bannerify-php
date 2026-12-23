@@ -411,5 +411,13 @@ $check('refuses an unsupported format without a request', function () use ($mock
     $assertSame([], $history);
 });
 
+$check('a network error does not show the API key', function () use ($assertSame) {
+    $client = new Client('secret key', ['baseUrl' => 'http://127.0.0.1:1']);
+    $error = $client->getVideo('vid_x')['error'];
+
+    $assertSame('REQUEST_ERROR', $error['code']);
+    $assertSame(0, preg_match('/secret/', $error['message']), $error['message']);
+});
+
 echo $failures === 0 ? "\nAll tests passed\n" : "\n$failures test(s) failed\n";
 exit($failures === 0 ? 0 : 1);

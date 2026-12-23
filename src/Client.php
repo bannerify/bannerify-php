@@ -352,7 +352,10 @@ class Client
 
             return ['result' => $read === null ? $content : $read($content)];
         } catch (GuzzleException $e) {
-            return $this->buildError('REQUEST_ERROR', $e->getMessage());
+            // Guzzle puts the URL in its messages, and the query holds the API key.
+            $message = str_replace(rawurlencode($this->apiKey), '***', $e->getMessage());
+
+            return $this->buildError('REQUEST_ERROR', $message);
         } catch (\Throwable $e) {
             return $this->buildError('EXCEPTION', $e->getMessage());
         }
