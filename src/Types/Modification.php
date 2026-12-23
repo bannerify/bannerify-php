@@ -19,13 +19,16 @@ class Modification implements \JsonSerializable
      * @param bool|null $visible Set the visibility of the field
      * @param string|null $qrcode Modify the qrcode layer content with this field
      * @param string|null $barcode Modify the barcode layer content with this field
-     * @param array|null $chart Update chart layer's data, follow chart.js data structure
      * @param float|null $star Star value
-     * @param string|null $widthMode Table width mode (standard, adaptive)
-     * @param string|null $heightMode Table height mode (standard, adaptive)
-     * @param string|null $theme Table theme (NONE, DEFAULT, BRIGHT, SIMPLIFY, ARCO)
-     * @param array|null $rows Table rows
-     * @param array|null $columns Table columns
+     * @param array|null $rows The rows of a table, chart or key value layer
+     * @param array|null $columns The columns of a table layer
+     * @param string|null $background The fill color of a frame, rectangle or oval, or of the box behind a text
+     * @param float|null $size The font size of a text or link layer, in pixels
+     * @param string|null $icon The icon of an icon layer
+     * @param string|null $href The URL of a link layer
+     * @param string|null $title The heading of an alert, or the job title of a signature
+     * @param string|null $date The date of a signature layer
+     * @param array|null $values The fields of a component layer, by field key
      */
     public function __construct(
         public string $name,
@@ -35,13 +38,16 @@ class Modification implements \JsonSerializable
         public ?bool $visible = null,
         public ?string $qrcode = null,
         public ?string $barcode = null,
-        public ?array $chart = null,
         public ?float $star = null,
-        public ?string $widthMode = null,
-        public ?string $heightMode = null,
-        public ?string $theme = null,
         public ?array $rows = null,
         public ?array $columns = null,
+        public ?string $background = null,
+        public ?float $size = null,
+        public ?string $icon = null,
+        public ?string $href = null,
+        public ?string $title = null,
+        public ?string $date = null,
+        public ?array $values = null,
     ) {
     }
 
@@ -61,13 +67,16 @@ class Modification implements \JsonSerializable
             visible: $data['visible'] ?? null,
             qrcode: $data['qrcode'] ?? null,
             barcode: $data['barcode'] ?? null,
-            chart: $data['chart'] ?? null,
             star: $data['star'] ?? null,
-            widthMode: $data['widthMode'] ?? null,
-            heightMode: $data['heightMode'] ?? null,
-            theme: $data['theme'] ?? null,
             rows: $data['rows'] ?? null,
             columns: $data['columns'] ?? null,
+            background: $data['background'] ?? null,
+            size: $data['size'] ?? null,
+            icon: $data['icon'] ?? null,
+            href: $data['href'] ?? null,
+            title: $data['title'] ?? null,
+            date: $data['date'] ?? null,
+            values: $data['values'] ?? null,
         );
     }
 
@@ -98,26 +107,35 @@ class Modification implements \JsonSerializable
         if ($this->barcode !== null) {
             $data['barcode'] = $this->barcode;
         }
-        if ($this->chart !== null) {
-            $data['chart'] = $this->chart;
-        }
         if ($this->star !== null) {
             $data['star'] = $this->star;
-        }
-        if ($this->widthMode !== null) {
-            $data['widthMode'] = $this->widthMode;
-        }
-        if ($this->heightMode !== null) {
-            $data['heightMode'] = $this->heightMode;
-        }
-        if ($this->theme !== null) {
-            $data['theme'] = $this->theme;
         }
         if ($this->rows !== null) {
             $data['rows'] = $this->rows;
         }
         if ($this->columns !== null) {
             $data['columns'] = $this->columns;
+        }
+        if ($this->background !== null) {
+            $data['background'] = $this->background;
+        }
+        if ($this->size !== null) {
+            $data['size'] = $this->size;
+        }
+        if ($this->icon !== null) {
+            $data['icon'] = $this->icon;
+        }
+        if ($this->href !== null) {
+            $data['href'] = $this->href;
+        }
+        if ($this->title !== null) {
+            $data['title'] = $this->title;
+        }
+        if ($this->date !== null) {
+            $data['date'] = $this->date;
+        }
+        if ($this->values !== null) {
+            $data['values'] = $this->values;
         }
 
         return $data;
