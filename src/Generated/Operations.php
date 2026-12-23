@@ -217,7 +217,7 @@ trait Operations
      * List the templates of the workspace that owns the API key. Add includeLayers to get the layers
      * of each template, with the names that modifications use.
      *
-     * @param array{includeLayers?: bool|string, embedUserId?: string} $options
+     * @param array{includeLayers?: bool, embedUserId?: string} $options
      *   - includeLayers: Set to true to include the layers of each template. A layer name is the value
      *     you send as name in a modification.
      *   - embedUserId: The user id that your server signs in the embed token. Lists the templates of
