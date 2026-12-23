@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bannerify;
 
+use Bannerify\Generated\Operations;
 use Bannerify\Types\Modification;
 use GuzzleHttp\Client as HttpClient;
 use GuzzleHttp\Exception\GuzzleException;
@@ -14,10 +15,15 @@ use InvalidArgumentException;
  * Bannerify API Client
  * 
  * A simple, developer-friendly client for the Bannerify API.
- * Generate images and PDFs from templates at scale.
+ * Generate images and PDFs from templates at scale. The trait has the methods that
+ * come from the API spec.
  */
 class Client
 {
+    use Operations;
+
+    public const VERSION = '0.5.0';
+
     private const SUPPORTED_FORMATS = ['png', 'jpeg', 'webp'];
 
     /** The waits in seconds before each new read of a video whose stream dropped. */
@@ -44,115 +50,9 @@ class Client
             'timeout' => $options['timeout'] ?? 60.0,
             'headers' => [
                 'Authorization' => 'Bearer ' . $apiKey,
-                'User-Agent' => 'bannerify-php/0.2.0',
+                'User-Agent' => 'bannerify-php/' . self::VERSION,
             ],
         ]);
-    }
-
-    /**
-     * Generate an image from a template
-     * 
-     * @param string $templateId Template ID (e.g., 'tpl_xxxxxxxxx')
-     * @param array $options Options including modifications, format
-     *   - modifications: array<Modification|array>
-     *   - format: string ('png', 'jpeg', 'webp')
-     * @return array{result?: string|null, error?: array} Response with either result or error
-     */
-    public function createImage(string $templateId, array $options = []): array
-    {
-        try {
-            $format = $this->normalizeFormat($options['format'] ?? null);
-            if ($format === null) {
-                return $this->buildError('INVALID_FORMAT', 'Unsupported format. Use png, jpeg, or webp.');
-            }
-
-            $payload = [
-                'apiKey' => $this->apiKey,
-                'templateId' => $templateId,
-                'modifications' => $options['modifications'] ?? [],
-                'format' => $format,
-            ];
-
-            $response = $this->httpClient->post('templates/createImage', [
-                'json' => $payload,
-                'http_errors' => false,
-            ]);
-
-            return $this->parseResponse($response);
-        } catch (GuzzleException $e) {
-            return $this->buildError('REQUEST_ERROR', $e->getMessage());
-        } catch (\Throwable $e) {
-            return $this->buildError('EXCEPTION', $e->getMessage());
-        }
-    }
-
-    /**
-     * Generate a PDF from a template
-     * 
-     * @param string $templateId Template ID
-     * @param array $options Options including modifications
-     * @return array{result?: string|null, error?: array} Response with either result or error
-     */
-    public function createPdf(string $templateId, array $options = []): array
-    {
-        try {
-            $payload = [
-                'apiKey' => $this->apiKey,
-                'templateId' => $templateId,
-                'modifications' => $options['modifications'] ?? [],
-            ];
-
-            $response = $this->httpClient->post('templates/createPdf', [
-                'json' => $payload,
-                'http_errors' => false,
-            ]);
-
-            return $this->parseResponse($response);
-        } catch (GuzzleException $e) {
-            return $this->buildError('REQUEST_ERROR', $e->getMessage());
-        } catch (\Throwable $e) {
-            return $this->buildError('EXCEPTION', $e->getMessage());
-        }
-    }
-
-    /**
-     * Create an image and store it on Bannerify's CDN
-     * 
-     * @param string $templateId Template ID
-     * @param array $options Options including modifications, format ('png','jpeg','webp')
-     * @return array{result?: string|null, error?: array} Response with URL or error
-     */
-    public function createStoredImage(string $templateId, array $options = []): array
-    {
-        try {
-            $format = $this->normalizeFormat($options['format'] ?? null);
-            if ($format === null) {
-                return $this->buildError('INVALID_FORMAT', 'Unsupported format. Use png, jpeg, or webp.');
-            }
-
-            $payload = [
-                'apiKey' => $this->apiKey,
-                'templateId' => $templateId,
-                'modifications' => $options['modifications'] ?? [],
-                'format' => $format,
-            ];
-
-            $response = $this->httpClient->post('templates/createStoredImage', [
-                'json' => $payload,
-                'http_errors' => false,
-            ]);
-
-            if ($response->getStatusCode() === 200) {
-                $data = json_decode($response->getBody()->getContents(), true);
-                return ['result' => $data['url'] ?? null];
-            }
-
-            return $this->parseErrorResponse($response);
-        } catch (GuzzleException $e) {
-            return $this->buildError('REQUEST_ERROR', $e->getMessage());
-        } catch (\Throwable $e) {
-            return $this->buildError('EXCEPTION', $e->getMessage());
-        }
     }
 
     /**
@@ -172,7 +72,7 @@ class Client
         yield from $this->followVideo(null, [
             'apiKey' => $this->apiKey,
             'templateId' => $templateId,
-            'modifications' => $options['modifications'] ?? [],
+            'modifications' => Wire::encode($options['modifications'] ?? [], ['each' => Modification::SHAPE]),
         ]);
     }
 
@@ -188,27 +88,11 @@ class Client
      */
     public function createVideo(string $templateId, array $modifications = []): array
     {
-        try {
-            $response = $this->httpClient->post('templates/renderVideo', [
-                'query' => ['wait' => 'false'],
-                'json' => [
-                    'apiKey' => $this->apiKey,
-                    'templateId' => $templateId,
-                    'modifications' => $modifications,
-                ],
-                'http_errors' => false,
-            ]);
-
-            if ($response->getStatusCode() === 202) {
-                return ['result' => json_decode($response->getBody()->getContents(), true, 512, JSON_THROW_ON_ERROR)];
-            }
-
-            return $this->parseErrorResponse($response);
-        } catch (GuzzleException $e) {
-            return $this->buildError('REQUEST_ERROR', $e->getMessage());
-        } catch (\Throwable $e) {
-            return $this->buildError('EXCEPTION', $e->getMessage());
-        }
+        return $this->send('POST', 'templates/renderVideo', ['wait' => 'false'], [
+            'apiKey' => $this->apiKey,
+            'templateId' => $templateId,
+            'modifications' => Wire::encode($modifications, ['each' => Modification::SHAPE]),
+        ], $this->decode(...), 202);
     }
 
     /**
@@ -220,33 +104,6 @@ class Client
     public function watchVideo(string $id): \Generator
     {
         yield from $this->followVideo($id, null);
-    }
-
-    /**
-     * Read the status of a video, and its URL once it is done
-     *
-     * @param string $id Video ID (e.g., 'vid_xxx'), from the 'created' event of renderVideo
-     * @return array{result?: array, error?: array} Response with the video ('id', 'status' and,
-     *   when the video is done or failed, 'url' or 'error') or error
-     */
-    public function getVideo(string $id): array
-    {
-        try {
-            $response = $this->httpClient->get('videos/' . rawurlencode($id), [
-                'query' => ['apiKey' => $this->apiKey],
-                'http_errors' => false,
-            ]);
-
-            if ($response->getStatusCode() === 200) {
-                return ['result' => json_decode($response->getBody()->getContents(), true, 512, JSON_THROW_ON_ERROR)];
-            }
-
-            return $this->parseErrorResponse($response);
-        } catch (GuzzleException $e) {
-            return $this->buildError('REQUEST_ERROR', $e->getMessage());
-        } catch (\Throwable $e) {
-            return $this->buildError('EXCEPTION', $e->getMessage());
-        }
     }
 
     /**
@@ -458,15 +315,52 @@ class Client
     }
 
     /**
-     * @return array{result?: string|null, error?: array}
+     * Every request with one answer, the generated ones included.
+     *
+     * @param array<string, bool|int|float|string> $query
+     * @param array<string, mixed>|null $body Sent as JSON
+     * @param (\Closure(string): mixed)|null $read Makes `result` from the body; without it, the body
+     * @return array{result?: mixed, error?: array<string, mixed>}
      */
-    private function parseResponse(\Psr\Http\Message\ResponseInterface $response): array
-    {
-        if ($response->getStatusCode() === 200) {
-            return ['result' => $response->getBody()->getContents()];
-        }
+    private function send(
+        string $method,
+        string $path,
+        array $query,
+        ?array $body,
+        ?\Closure $read = null,
+        int $expectedStatus = 200,
+    ): array {
+        try {
+            $options = ['http_errors' => false];
+            if ($query !== []) {
+                // http_build_query writes true as 1, and the API reads "true".
+                $options['query'] = array_map(
+                    static fn (mixed $value): mixed => is_bool($value) ? var_export($value, true) : $value,
+                    $query,
+                );
+            }
+            if ($body !== null) {
+                $options['json'] = $body;
+            }
 
-        return $this->parseErrorResponse($response);
+            $response = $this->httpClient->request($method, $path, $options);
+            if ($response->getStatusCode() !== $expectedStatus) {
+                return $this->parseErrorResponse($response);
+            }
+
+            $content = $response->getBody()->getContents();
+
+            return ['result' => $read === null ? $content : $read($content)];
+        } catch (GuzzleException $e) {
+            return $this->buildError('REQUEST_ERROR', $e->getMessage());
+        } catch (\Throwable $e) {
+            return $this->buildError('EXCEPTION', $e->getMessage());
+        }
+    }
+
+    private function decode(string $json): mixed
+    {
+        return json_decode($json, true, 512, JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -514,4 +408,3 @@ class Client
         return $value;
     }
 }
-

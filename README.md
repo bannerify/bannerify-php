@@ -44,7 +44,7 @@ if (isset($result['result'])) {
 ## Features
 
 - 🚀 Simple, intuitive API
-- 🔒 Type-safe with PHPStan support
+- 🔒 PHPDoc array shapes for PHPStan
 - ⚡ Built on Guzzle for reliability
 - 🎯 Result/Error pattern for explicit error handling
 - 📝 Comprehensive documentation
@@ -97,6 +97,34 @@ $result = $client->createPdf('tpl_xxxxxxxxx', [
 if (isset($result['result'])) {
     file_put_contents('invoice.pdf', $result['result']);
 }
+```
+
+### Storing Files
+
+`createStoredImage` and `createStoredPdf` save the file and return its URL. With `s3Config` the file goes to your own S3-compatible bucket, which needs the Scale or Enterprise plan.
+
+```php
+$result = $client->createStoredImage('tpl_xxxxxxxxx', [
+    'format' => 'jpeg',
+    'quality' => 80,
+    's3Config' => [
+        'endPoint' => 's3.amazonaws.com',
+        'region' => 'us-east-1',
+        'bucket' => 'my-images',
+        'accessKey' => getenv('S3_ACCESS_KEY'),
+        'secretKey' => getenv('S3_SECRET_KEY'),
+    ],
+]);
+
+echo $result['result'] ?? $result['error']['message'];
+```
+
+### Reading Templates
+
+```php
+$workspace = $client->getInfo();
+$templates = $client->listTemplates(['includeLayers' => true]);
+$template = $client->getTemplate('tpl_xxxxxxxxx');
 ```
 
 ### Generating Signed URLs
@@ -195,79 +223,33 @@ new Client(string $apiKey, array $options = [])
 - `baseUrl` (string): API base URL
 - `timeout` (float): Request timeout in seconds
 
-### createImage
+### Methods of the API
 
-```php
-createImage(string $templateId, array $options = []): array
-```
+Each method returns `['result' => ...]`, or `['error' => ['code', 'message', 'docs', ...]]`. The PHPDoc of a method describes its options. This table comes from the API spec.
 
-**Options:**
-- `modifications` (array): Array of modifications
-- `format` (string): 'png', 'jpeg', or 'webp'
+<!-- methods:start -->
+| Method | What it does | `result` |
+| --- | --- | --- |
+| `createImage(string $templateId, array $options = []): array` | Render a template as an image and return the image file in the response body. | the bytes of the file |
+| `createPdf(string $templateId, array $options = []): array` | Render a template as a PDF and return the PDF file in the response body. | the bytes of the file |
+| `createStoredImage(string $templateId, array $options = []): array` | Render a template as an image, save the file, and return its URL. | the `url` of the file |
+| `createStoredPdf(string $templateId, array $options = []): array` | Render a template as a PDF, save the file, and return its URL. | the `url` of the file |
+| `getInfo(): array` | Return the id, name, and creation date of the workspace that owns the API key. | `{id, name, createdAt}` |
+| `getTemplate(string $id): array` | Return one template with its layers. | `{name, id, layers}` |
+| `getVideo(string $id): array` | Beta. Read a video of `POST /v1/templates/renderVideo` by its id: its status, and its URL once it is done. | `{id, status, url?, error?}` |
+| `listTemplates(array $options = []): array` | List the templates of the workspace that owns the API key. | a list of `{name, id, layers?}` |
+<!-- methods:end -->
 
-**Returns:** Array with `result` (string) or `error` (array)
+### Video and signed URL methods
 
-### createPdf
-
-```php
-createPdf(string $templateId, array $options = []): array
-```
-
-### createStoredImage
-
-```php
-createStoredImage(string $templateId, array $options = []): array
-```
-
-### renderVideo
-
-```php
-renderVideo(string $templateId, array $options = []): Generator
-```
-
-Yields `['type' => 'created', 'id']`, `['type' => 'queued', 'ahead']`, `['type' => 'progress', 'frame', 'totalFrames', 'progress']`, then `['type' => 'done', 'url']` or `['type' => 'error', 'error']`.
-
-### renderAndWaitVideo
-
-```php
-renderAndWaitVideo(string $templateId, array $options = []): array
-```
-
-### watchVideo
-
-```php
-watchVideo(string $id): Generator
-```
-
-Yields the events of `renderVideo` again, from the latest one, without `created`.
-
-### createVideo
-
-```php
-createVideo(string $templateId, array $modifications = []): array
-```
-
-Starts the video and returns `['result' => ['id', 'status' => 'queued']]` or `['error' => [...]]` at once.
-
-### getVideo
-
-```php
-getVideo(string $id): array
-```
-
-Returns `['result' => ['id', 'status', 'url'?, 'error'?]]` or `['error' => [...]]`. `status` is `queued`, `rendering`, `done` or `failed`.
-
-### generateImageSignedUrl
-
-```php
-generateImageSignedUrl(string $templateId, array $options = []): string
-```
-
-### generateVideoSignedUrl
-
-```php
-generateVideoSignedUrl(string $templateId, array $options = []): string // format: 'm3u8' (the default) or 'mp4'
-```
+| Method | What it does |
+| --- | --- |
+| `renderVideo(string $templateId, array $options = []): Generator` | Renders a video and yields `['type' => 'created', 'id']`, `['type' => 'queued', 'ahead']`, `['type' => 'progress', 'frame', 'totalFrames', 'progress']`, then `['type' => 'done', 'url']` or `['type' => 'error', 'error']`. |
+| `renderAndWaitVideo(string $templateId, array $options = []): array` | Renders a video and returns the URL of the MP4. |
+| `createVideo(string $templateId, array $modifications = []): array` | Starts a video and returns `['id', 'status' => 'queued']` at once. |
+| `watchVideo(string $id): Generator` | Yields the events of `renderVideo` again, from the latest one, without `created`. |
+| `generateImageSignedUrl(string $templateId, array $options = []): string` | Makes the URL of an image, without a request. Options: `modifications`, `format` (`png`, `jpeg`, `webp`), `nocache`. |
+| `generateVideoSignedUrl(string $templateId, array $options = []): string` | Makes the URL of a video, without a request. Options: `modifications`, `format` (`m3u8`, the default, or `mp4`), `nocache`. |
 
 ## Examples
 
@@ -305,6 +287,10 @@ foreach ($recipients as $recipient) {
     // Use $signedUrl in email HTML
 }
 ```
+
+## Development
+
+`src/Generated/` and `src/Types/Modification.php` come from the API spec: run `bun run sdks:generate` in the Bannerify repository, do not edit them. `composer test` checks every request against `testdata/requests.json`. After a new file in `src/`, run `composer dump-autoload`.
 
 ## Documentation
 

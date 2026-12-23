@@ -304,5 +304,112 @@ $check('renderAndWaitVideo answers the URL of the video, or the error', function
     $assertSame(['error' => $error], $failed->renderAndWaitVideo('tpl_x'));
 });
 
+// testdata/requests.json has, for each operation of the API, the request that the SDK must send.
+$spec = json_decode(file_get_contents(__DIR__ . '/../testdata/requests.json'), false, 512, JSON_THROW_ON_ERROR);
+$toArray = fn (mixed $value): mixed => json_decode(json_encode($value), true, 512, JSON_THROW_ON_ERROR);
+
+/** JSON with sorted keys, which keeps {} and [] apart. */
+$canonical = function (mixed $value) use (&$canonical): mixed {
+    if ($value instanceof stdClass) {
+        $sorted = (array) $value;
+        ksort($sorted);
+
+        return (object) array_map($canonical, $sorted);
+    }
+
+    return is_array($value) ? array_map($canonical, $value) : $value;
+};
+$json = fn (mixed $value): string => json_encode($canonical($value), JSON_THROW_ON_ERROR);
+
+foreach ($spec->cases as $case) {
+    $name = "sends the request of $case->operationId ($case->name)";
+    $check($name, function () use ($case, $spec, $toArray, $json, $assertSame) {
+        if (!method_exists(Client::class, $case->operationId)) {
+            throw new RuntimeException("Client has no method $case->operationId. Run `bun run sdks:generate`.");
+        }
+
+        $history = [];
+        $response = $case->response;
+        $body = $response->contentType === 'application/json' ? json_encode($response->body) : $response->body;
+        $stack = HandlerStack::create(new MockHandler([
+            new Response($response->status, ['Content-Type' => $response->contentType], $body),
+        ]));
+        $stack->push(Middleware::history($history));
+        $client = new Client($spec->apiKey);
+        (new ReflectionProperty(Client::class, 'httpClient'))->setValue(
+            $client,
+            new HttpClient(['handler' => $stack, 'base_uri' => 'https://api.bannerify.co/v1/']),
+        );
+
+        $arguments = $toArray($case->arguments);
+        $options = $toArray($case->options);
+        if ($options !== []) {
+            $arguments['options'] = $options;
+        }
+        $result = $client->{$case->operationId}(...$arguments);
+
+        $assertSame(null, $result['error'] ?? null, 'the method answered an error');
+        $request = $history[0]['request'];
+        $expected = $case->request;
+        $assertSame($expected->method, $request->getMethod(), 'method');
+        $assertSame($expected->path, $request->getUri()->getPath(), 'path');
+
+        parse_str($request->getUri()->getQuery(), $query);
+        $assertSame($json((object) $expected->query), $json((object) $query), 'query');
+
+        $sent = (string) $request->getBody();
+        if ($expected->body === null) {
+            $assertSame('', $sent, 'body');
+            return;
+        }
+        $sent = json_decode($sent, false, 512, JSON_THROW_ON_ERROR);
+        // A field that the caller left out may be sent with its default.
+        foreach ($expected->defaults as $field => $value) {
+            if (property_exists($sent, $field) && !property_exists($expected->body, $field)) {
+                $assertSame($json($value), $json($sent->$field), "default of $field");
+                unset($sent->$field);
+            }
+        }
+        $assertSame($json($expected->body), $json($sent), 'body');
+    });
+}
+
+$check('Modification has the fields of the spec and no other', function () use ($spec, $assertSame) {
+    $fields = array_map(
+        fn (ReflectionParameter $parameter) => $parameter->getName(),
+        (new ReflectionMethod(Modification::class, '__construct'))->getParameters(),
+    );
+    $expected = $spec->modificationFields;
+    sort($fields);
+    sort($expected);
+
+    $assertSame($expected, $fields);
+});
+
+$check('sends an empty object as {} and an empty list as []', function () use ($mockedClient, $assertSame) {
+    $history = [];
+    $client = $mockedClient($history, new Response(200, [], 'image'));
+
+    $client->createImage('tpl_x', ['modifications' => [
+        new Modification(name: 'a', values: [], rows: []),
+        ['name' => 'b', 'values' => [], 'rows' => [[]]],
+    ]]);
+
+    $assertSame(
+        '[{"name":"a","rows":[],"values":{}},{"name":"b","values":{},"rows":[{}]}]',
+        json_encode(json_decode((string) $history[0]['request']->getBody())->modifications),
+    );
+});
+
+$check('refuses an unsupported format without a request', function () use ($mockedClient, $assertSame) {
+    $history = [];
+    $client = $mockedClient($history);
+
+    foreach (['createImage', 'createStoredImage'] as $method) {
+        $assertSame('INVALID_FORMAT', $client->$method('tpl_x', ['format' => 'gif'])['error']['code']);
+    }
+    $assertSame([], $history);
+});
+
 echo $failures === 0 ? "\nAll tests passed\n" : "\n$failures test(s) failed\n";
 exit($failures === 0 ? 0 : 1);
