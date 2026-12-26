@@ -15,7 +15,7 @@ use Bannerify\Wire;
 class Modification implements \JsonSerializable
 {
     /** @internal Where a modification has objects, for Wire::encode. */
-    public const SHAPE = ['fields' => ['rows' => ['each' => ['fields' => ['data' => ['each' => ['fields' => []]], 'valueStyle' => ['fields' => []], 'keyStyle' => ['fields' => []]]]], 'columns' => ['each' => ['fields' => []]], 'values' => ['fields' => []]]];
+    public const SHAPE = ['fields' => ['captions' => ['each' => ['fields' => []]], 'rows' => ['each' => ['fields' => ['data' => ['each' => ['fields' => []]], 'valueStyle' => ['fields' => []], 'keyStyle' => ['fields' => []]]]], 'columns' => ['each' => ['fields' => []]], 'values' => ['fields' => []]]];
 
     /**
      * @param string $name The name of the layer to change. The match is exact and case-sensitive, and
@@ -48,6 +48,8 @@ class Modification implements \JsonSerializable
      * @param array|null $values The fields of a component layer, by field key, such as { label, rating
      * } for a rating pill. The properties panel of the layer lists its fields. A key that the
      * component does not have is ignored.
+     * @param array|null $captions The captions that a text layer shows in a video, in place of its
+     * text. Each one has the look and the animations of the layer. An image template ignores it.
      */
     public function __construct(
         public string $name,
@@ -67,6 +69,7 @@ class Modification implements \JsonSerializable
         public ?string $title = null,
         public ?string $date = null,
         public ?array $values = null,
+        public ?array $captions = null,
     ) {
     }
 
@@ -91,6 +94,7 @@ class Modification implements \JsonSerializable
             title: $data['title'] ?? null,
             date: $data['date'] ?? null,
             values: $data['values'] ?? null,
+            captions: $data['captions'] ?? null,
         );
     }
 
