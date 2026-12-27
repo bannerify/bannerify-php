@@ -262,12 +262,12 @@ class Client
     }
 
     /**
-     * Generate a signed URL of a video template, without a request. With 'm3u8' (the default) it is
-     * the video link, an HLS playlist that starts to play while the video renders. With 'mp4' it
-     * redirects to the MP4 once it rendered, for videos of up to 15 seconds.
+     * Generate a signed URL of a video template, without a request. With 'mp4' (the default) it is
+     * the video link, an MP4 that starts to play while the video renders, in the <video> tag of
+     * every browser. With 'm3u8' it is the same video as an HLS playlist.
      *
      * @param string $templateId Template ID of a video template
-     * @param array $options Options including modifications, format ('m3u8','mp4'), nocache
+     * @param array $options Options including modifications, format ('mp4','m3u8'), nocache
      * @return string The signed URL
      */
     public function generateVideoSignedUrl(string $templateId, array $options = []): string
