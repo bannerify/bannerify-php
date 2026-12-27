@@ -24,15 +24,17 @@ trait Operations
      * @param string $templateId The id of the template to render. In the dashboard, open the menu on a
      * template card and choose Copy Template ID.
      * @param array{format?: 'png'|'jpeg'|'webp', quality?: int, modifications?:
-     * list<Modification|array<string, mixed>>} $options
+     * list<Modification|array<string, mixed>>|array<string, mixed>} $options
      *   - format: The image format. The value is case-sensitive, so jpg and JPEG are not valid.
      *   - quality: Encoder quality for the lossy formats (jpeg, webp), 1-100. Defaults to 90. Ignored
      *     for png.
-     *   - modifications: The values to change in the template, as an array of modifications. Each
-     *     modification names a layer and sets one or more fields, and a layer without a modification
-     *     keeps the values from the template. An object keyed by layer name and a JSON string of
-     *     either shape also work. See https://bannerify.co/docs/essentials/modifications.
-     * @return array{result?: string, error?: array<string, mixed>}
+     *   - modifications: The values to change in the template. In an object, each key is the name of a
+     *     layer, and its value is the main value of the layer, or an object with several fields. In an
+     *     array, each item is a modification with a name. A JSON string of either shape also works. A
+     *     layer without a modification keeps the values of the template. See
+     *     https://bannerify.co/docs/essentials/modifications.
+     * @return array{result?: string, warnings?: list<array<string, string>>, error?: array<string,
+     * mixed>}
      */
     public function createImage(string $templateId, array $options = []): array
     {
@@ -62,12 +64,15 @@ trait Operations
      *
      * @param string $templateId The id of the template to render. In the dashboard, open the menu on a
      * template card and choose Copy Template ID.
-     * @param array{modifications?: list<Modification|array<string, mixed>>} $options
-     *   - modifications: The values to change in the template, as an array of modifications. Each
-     *     modification names a layer and sets one or more fields, and a layer without a modification
-     *     keeps the values from the template. An object keyed by layer name and a JSON string of
-     *     either shape also work. See https://bannerify.co/docs/essentials/modifications.
-     * @return array{result?: string, error?: array<string, mixed>}
+     * @param array{modifications?: list<Modification|array<string, mixed>>|array<string, mixed>}
+     * $options
+     *   - modifications: The values to change in the template. In an object, each key is the name of a
+     *     layer, and its value is the main value of the layer, or an object with several fields. In an
+     *     array, each item is a modification with a name. A JSON string of either shape also works. A
+     *     layer without a modification keeps the values of the template. See
+     *     https://bannerify.co/docs/essentials/modifications.
+     * @return array{result?: string, warnings?: list<array<string, string>>, error?: array<string,
+     * mixed>}
      */
     public function createPdf(string $templateId, array $options = []): array
     {
@@ -89,20 +94,22 @@ trait Operations
      * @param string $templateId The id of the template to render. In the dashboard, open the menu on a
      * template card and choose Copy Template ID.
      * @param array{format?: 'png'|'jpeg'|'webp', quality?: int, modifications?:
-     * list<Modification|array<string, mixed>>, s3Config?: array{endPoint: string, port?: float,
-     * useSSL?: bool, region: string, bucket: string, pathStyle?: bool, accessKey: string, secretKey:
-     * string, customUrl?: string}} $options
+     * list<Modification|array<string, mixed>>|array<string, mixed>, s3Config?: array{endPoint: string,
+     * port?: float, useSSL?: bool, region: string, bucket: string, pathStyle?: bool, accessKey:
+     * string, secretKey: string, customUrl?: string}} $options
      *   - format: The image format. The value is case-sensitive, so jpg and JPEG are not valid.
      *   - quality: Encoder quality for the lossy formats (jpeg, webp), 1-100. Defaults to 90. Ignored
      *     for png.
-     *   - modifications: The values to change in the template, as an array of modifications. Each
-     *     modification names a layer and sets one or more fields, and a layer without a modification
-     *     keeps the values from the template. An object keyed by layer name and a JSON string of
-     *     either shape also work. See https://bannerify.co/docs/essentials/modifications.
+     *   - modifications: The values to change in the template. In an object, each key is the name of a
+     *     layer, and its value is the main value of the layer, or an object with several fields. In an
+     *     array, each item is a modification with a name. A JSON string of either shape also works. A
+     *     layer without a modification keeps the values of the template. See
+     *     https://bannerify.co/docs/essentials/modifications.
      *   - s3Config: Save the file to your own S3-compatible bucket. Without it, Bannerify saves the
      *     file in its own storage and serves it from its CDN. The Scale and Enterprise plans include
      *     it. Other plans get the error code FORBIDDEN.
-     * @return array{result?: string|null, error?: array<string, mixed>}
+     * @return array{result?: string|null, warnings?: list<array<string, string>>, error?:
+     * array<string, mixed>}
      */
     public function createStoredImage(string $templateId, array $options = []): array
     {
@@ -137,16 +144,18 @@ trait Operations
      *
      * @param string $templateId The id of the template to render. In the dashboard, open the menu on a
      * template card and choose Copy Template ID.
-     * @param array{modifications?: list<Modification|array<string, mixed>>, s3Config?: array{endPoint:
-     * string, port?: float, useSSL?: bool, region: string, bucket: string, pathStyle?: bool,
-     * accessKey: string, secretKey: string, customUrl?: string}} $options
-     *   - modifications: The values to change in the template, as an array of modifications. Each
-     *     modification names a layer and sets one or more fields, and a layer without a modification
-     *     keeps the values from the template. An object keyed by layer name and a JSON string of
-     *     either shape also work. See https://bannerify.co/docs/essentials/modifications.
+     * @param array{modifications?: list<Modification|array<string, mixed>>|array<string, mixed>,
+     * s3Config?: array{endPoint: string, port?: float, useSSL?: bool, region: string, bucket: string,
+     * pathStyle?: bool, accessKey: string, secretKey: string, customUrl?: string}} $options
+     *   - modifications: The values to change in the template. In an object, each key is the name of a
+     *     layer, and its value is the main value of the layer, or an object with several fields. In an
+     *     array, each item is a modification with a name. A JSON string of either shape also works. A
+     *     layer without a modification keeps the values of the template. See
+     *     https://bannerify.co/docs/essentials/modifications.
      *   - s3Config: Save the generated file to your own S3-compatible bucket instead of Bannerify
      *     storage. The response url points to the file in your bucket.
-     * @return array{result?: string|null, error?: array<string, mixed>}
+     * @return array{result?: string|null, warnings?: list<array<string, string>>, error?:
+     * array<string, mixed>}
      */
     public function createStoredPdf(string $templateId, array $options = []): array
     {
@@ -166,8 +175,8 @@ trait Operations
      * Return the id, name, and creation date of the workspace that owns the API key. This is useful to
      * check that a key works.
      *
-     * @return array{result?: array{id: string, name: string, createdAt: string}, error?: array<string,
-     * mixed>}
+     * @return array{result?: array{id: string, name: string, createdAt: string}, warnings?:
+     * list<array<string, string>>, error?: array<string, mixed>}
      */
     public function getInfo(): array
     {
@@ -179,11 +188,13 @@ trait Operations
     }
 
     /**
-     * Return one template with its layers. Use the layer names as the name of a modification.
+     * Return one template with its layers: the name, the fields that a modification can change, and
+     * the value of each.
      *
      * @param string $id The id of the template. `GET /v1/templates` lists the ids of the workspace.
-     * @return array{result?: array{name: string, id: string, layers: list<array{name: string, id:
-     * string, type: string, suggestInput: string|null, isField: bool}>}, error?: array<string, mixed>}
+     * @return array{result?: array{name: string, id: string, layers: list<array{id: string, name:
+     * string, type: string, fields: list<string>, value: mixed, isField: bool}>}, warnings?:
+     * list<array<string, string>>, error?: array<string, mixed>}
      */
     public function getTemplate(string $id): array
     {
@@ -202,7 +213,7 @@ trait Operations
      * @param string $id The `id` that `POST /v1/templates/renderVideo` answers. It starts with `vid_`,
      * and it is not the id of the template.
      * @return array{result?: array{id: string, status: 'queued'|'rendering'|'done'|'failed', url?:
-     * string, error?: string}, error?: array<string, mixed>}
+     * string, error?: string}, warnings?: list<array<string, string>>, error?: array<string, mixed>}
      */
     public function getVideo(string $id): array
     {
@@ -215,7 +226,7 @@ trait Operations
 
     /**
      * List the templates of the workspace that owns the API key. Add includeLayers to get the layers
-     * of each template, with the names that modifications use.
+     * of each template, with the fields that a modification can change and their values.
      *
      * @param array{includeLayers?: bool, embedUserId?: string} $options
      *   - includeLayers: Set to true to include the layers of each template. A layer name is the value
@@ -223,8 +234,8 @@ trait Operations
      *   - embedUserId: The user id that your server signs in the embed token. Lists the templates of
      *     that embed user instead of the workspace templates.
      * @return array{result?: list<array{name: string, id: string, layers?: list<array{id: string,
-     * name: string, type: string, suggestInput: string|null, isField: bool}>}>, error?: array<string,
-     * mixed>}
+     * name: string, type: string, fields: list<string>, value: mixed, isField: bool}>}>, warnings?:
+     * list<array<string, string>>, error?: array<string, mixed>}
      */
     public function listTemplates(array $options = []): array
     {

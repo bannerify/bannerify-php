@@ -62,8 +62,8 @@ class Client
      *
      * @param string $templateId Template ID
      * @param array $options Options including modifications
-     * @return \Generator<int, array> Events: ['type' => 'created', 'id'] with the id of the
-     *   video, ['type' => 'queued', 'ahead'] while the video waits for a renderer,
+     * @return \Generator<int, array> Events: ['type' => 'created', 'id', 'warnings'] with the id of
+     *   the video and what the render does not use of the modifications, ['type' => 'queued', 'ahead'] while the video waits for a renderer,
      *   ['type' => 'progress', 'frame', 'totalFrames', 'progress'] while its frames render,
      *   then ['type' => 'done', 'url'] or ['type' => 'error', 'error']
      */
@@ -82,7 +82,7 @@ class Client
      * video later with getVideo or watchVideo.
      *
      * @param string $templateId Template ID
-     * @param array $modifications List of modifications to apply
+     * @param array $modifications Values by layer name, or a list of modifications
      * @return array{result?: array, error?: array} Response with the video ('id' and
      *   'status' => 'queued') or error
      */
@@ -209,9 +209,13 @@ class Client
      */
     public function renderAndWaitVideo(string $templateId, array $options = []): array
     {
+        $warnings = [];
         foreach ($this->renderVideo($templateId, $options) as $event) {
+            if ($event['type'] === 'created') {
+                $warnings = $event['warnings'] ?? [];
+            }
             if ($event['type'] === 'done') {
-                return ['result' => $event['url']];
+                return ['result' => $event['url'], ...($warnings === [] ? [] : ['warnings' => $warnings])];
             }
             if ($event['type'] === 'error') {
                 return ['error' => $event['error']];
@@ -326,7 +330,7 @@ class Client
      * @param array<string, bool|int|float|string> $query
      * @param array<string, mixed>|null $body Sent as JSON
      * @param (\Closure(string): mixed)|null $read Makes `result` from the body; without it, the body
-     * @return array{result?: mixed, error?: array<string, mixed>}
+     * @return array{result?: mixed, warnings?: list<array<string, string>>, error?: array<string, mixed>}
      */
     private function send(
         string $method,
@@ -356,7 +360,10 @@ class Client
 
             $content = $response->getBody()->getContents();
 
-            return ['result' => $read === null ? $content : $read($content)];
+            $result = ['result' => $read === null ? $content : $read($content)];
+            $warnings = $response->getHeaderLine('Bannerify-Warnings');
+
+            return $warnings === '' ? $result : [...$result, 'warnings' => $this->decode($warnings)];
         } catch (GuzzleException $e) {
             // Guzzle puts the URL in its messages, and the query holds the API key.
             $message = str_replace(rawurlencode($this->apiKey), '***', $e->getMessage());

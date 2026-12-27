@@ -9,8 +9,8 @@ namespace Bannerify\Types;
 use Bannerify\Wire;
 
 /**
- * A change to one layer of the template for one render. A field that does not fit the layer is
- * ignored.
+ * A change to one layer of the template for one render. A field that does not fit the layer
+ * changes nothing, and the answer has a warning.
  */
 class Modification implements \JsonSerializable
 {
@@ -18,8 +18,8 @@ class Modification implements \JsonSerializable
     public const SHAPE = ['fields' => ['captions' => ['each' => ['fields' => []]], 'rows' => ['each' => ['fields' => ['data' => ['each' => ['fields' => []]], 'valueStyle' => ['fields' => []], 'keyStyle' => ['fields' => []]]]], 'columns' => ['each' => ['fields' => []]], 'values' => ['fields' => []]]];
 
     /**
-     * @param string $name The name of the layer to change. The match is exact and case-sensitive, and
-     * a name that no layer has is ignored.
+     * @param string $name The name of the layer to change. The match is exact and case-sensitive. A
+     * name that no layer has changes nothing, and the answer has a warning.
      * @param string|null $text The text of a text or link layer, the body of an alert layer, or the
      * signer name of a signature layer.
      * @param string|null $src The URL of the image for an image layer. It must be a public PNG, JPEG,
@@ -48,6 +48,9 @@ class Modification implements \JsonSerializable
      * @param array|null $values The fields of a component layer, by field key, such as { label, rating
      * } for a rating pill. The properties panel of the layer lists its fields. A key that the
      * component does not have is ignored.
+     * @param mixed $value The main value of the layer, whatever its type: the text of a text layer,
+     * the URL of an image layer, the content of a QR code, the rows of a table, and so on. A boolean
+     * shows or hides the layer.
      * @param array|null $captions The captions that a text layer shows in a video, in place of its
      * text. Each one has the look and the animations of the layer. An image template ignores it.
      */
@@ -69,6 +72,7 @@ class Modification implements \JsonSerializable
         public ?string $title = null,
         public ?string $date = null,
         public ?array $values = null,
+        public mixed $value = null,
         public ?array $captions = null,
     ) {
     }
@@ -94,6 +98,7 @@ class Modification implements \JsonSerializable
             title: $data['title'] ?? null,
             date: $data['date'] ?? null,
             values: $data['values'] ?? null,
+            value: $data['value'] ?? null,
             captions: $data['captions'] ?? null,
         );
     }

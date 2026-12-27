@@ -28,8 +28,8 @@ $client = new Client('your-api-key');
 // Generate an image
 $result = $client->createImage('tpl_xxxxxxxxx', [
     'modifications' => [
-        ['name' => 'title', 'text' => 'Hello World'],
-        ['name' => 'subtitle', 'text' => 'From PHP SDK']
+        'title' => 'Hello World',
+        'subtitle' => 'From PHP SDK'
     ]
 ]);
 
@@ -40,6 +40,10 @@ if (isset($result['result'])) {
     echo "Error: " . $result['error']['message'];
 }
 ```
+
+Each key of `modifications` is a layer name, and its value is the text, image URL or other main value of the layer. Pass an array such as `['title' => ['text' => 'Sale', 'color' => '#e11d48']]` to set several fields, or a list of modifications with a `name`.
+
+A render also has `warnings` when it does not use a part of the modifications, for example a layer name that the template does not have.
 
 ## Features
 
@@ -58,8 +62,8 @@ if (isset($result['result'])) {
 // Generate PNG
 $result = $client->createImage('tpl_xxxxxxxxx', [
     'modifications' => [
-        ['name' => 'title', 'text' => 'My Title'],
-        ['name' => 'image', 'src' => 'https://example.com/image.jpg']
+        'title' => 'My Title',
+        'image' => 'https://example.com/image.jpg'
     ]
 ]);
 
@@ -67,7 +71,7 @@ $result = $client->createImage('tpl_xxxxxxxxx', [
 $result = $client->createImage('tpl_xxxxxxxxx', [
     'format' => 'webp',
     'modifications' => [
-        ['name' => 'title', 'text' => 'My Title']
+        'title' => 'My Title'
     ]
 ]);
 ```
@@ -90,7 +94,7 @@ $result = $client->createImage('tpl_xxxxxxxxx', [
 ```php
 $result = $client->createPdf('tpl_xxxxxxxxx', [
     'modifications' => [
-        ['name' => 'title', 'text' => 'Invoice #123']
+        'title' => 'Invoice #123'
     ]
 ]);
 
@@ -132,7 +136,7 @@ $template = $client->getTemplate('tpl_xxxxxxxxx');
 ```php
 $signedUrl = $client->generateImageSignedUrl('tpl_xxxxxxxxx', [
     'modifications' => [
-        ['name' => 'title', 'text' => 'Dynamic Title']
+        'title' => 'Dynamic Title'
     ],
     'format' => 'png'
 ]);
@@ -147,7 +151,7 @@ A video template renders as an MP4. Each second of the video counts as one gener
 
 ```php
 // Follow the render: created, queued, progress, then done or error
-foreach ($client->renderVideo('tpl_xxxxxxxxx', ['modifications' => [['name' => 'title', 'text' => 'Hi']]]) as $event) {
+foreach ($client->renderVideo('tpl_xxxxxxxxx', ['modifications' => ['title' => 'Hi']]) as $event) {
     match ($event['type']) {
         'progress' => printf("%d%%\n", $event['progress'] * 100),
         'done' => print($event['url'] . "\n"),
@@ -186,7 +190,7 @@ A signed URL of a video template plays the video without a request from your ser
 ```php
 $videoUrl = $client->generateVideoSignedUrl('tpl_xxxxxxxxx', [
     'modifications' => [
-        ['name' => 'title', 'text' => 'Dynamic Title']
+        'title' => 'Dynamic Title'
     ],
 ]);
 
@@ -235,7 +239,7 @@ Each method returns `['result' => ...]`, or `['error' => ['code', 'message', 'do
 | `createStoredImage(string $templateId, array $options = []): array` | Render a template as an image, save the file, and return its URL. | the `url` of the file |
 | `createStoredPdf(string $templateId, array $options = []): array` | Render a template as a PDF, save the file, and return its URL. | the `url` of the file |
 | `getInfo(): array` | Return the id, name, and creation date of the workspace that owns the API key. | `{id, name, createdAt}` |
-| `getTemplate(string $id): array` | Return one template with its layers. | `{name, id, layers}` |
+| `getTemplate(string $id): array` | Return one template with its layers: the name, the fields that a modification can change, and the value of each. | `{name, id, layers}` |
 | `getVideo(string $id): array` | Read a video of `POST /v1/templates/renderVideo` by its id: its status, and its URL once it is done. | `{id, status, url?, error?}` |
 | `listTemplates(array $options = []): array` | List the templates of the workspace that owns the API key. | a list of `{name, id, layers?}` |
 <!-- methods:end -->
@@ -264,8 +268,8 @@ $products = [
 foreach ($products as $i => $product) {
     $result = $client->createImage('tpl_product_banner', [
         'modifications' => [
-            ['name' => 'product_name', 'text' => $product['name']],
-            ['name' => 'price', 'text' => $product['price']]
+            'product_name' => $product['name'],
+            'price' => $product['price']
         ]
     ]);
     
@@ -281,7 +285,7 @@ foreach ($products as $i => $product) {
 foreach ($recipients as $recipient) {
     $signedUrl = $client->generateImageSignedUrl('tpl_email_header', [
         'modifications' => [
-            ['name' => 'name', 'text' => "Hi, {$recipient['name']}!"]
+            'name' => "Hi, {$recipient['name']}!"
         ]
     ]);
     // Use $signedUrl in email HTML

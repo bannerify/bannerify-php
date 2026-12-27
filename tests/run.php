@@ -68,6 +68,19 @@ $mockedClient = function (array &$history, Response ...$responses) use ($vectors
     return $client;
 };
 
+$check('takes values by layer name and answers the warnings', function () use ($mockedClient, $assertSame) {
+    $history = [];
+    $warnings = [['code' => 'LAYER_NOT_FOUND', 'name' => 'titel', 'message' => 'No layer']];
+    $client = $mockedClient($history, new Response(200, ['Bannerify-Warnings' => json_encode($warnings)], 'image'));
+    $modifications = ['titel' => 'Sale', 'badge' => ['text' => 'New']];
+
+    $result = $client->createImage('tpl_x', ['modifications' => $modifications]);
+
+    $assertSame(['result' => 'image', 'warnings' => $warnings], $result);
+    $body = json_decode((string) $history[0]['request']->getBody(), true);
+    $assertSame($modifications, $body['modifications']);
+});
+
 $signer = new Client($vectors['apiKey'], ['baseUrl' => $vectors['baseUrl']]);
 
 foreach ($vectors['encoded'] as $vector) {
