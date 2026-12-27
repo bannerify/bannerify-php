@@ -236,7 +236,7 @@ Each method returns `['result' => ...]`, or `['error' => ['code', 'message', 'do
 | `createStoredPdf(string $templateId, array $options = []): array` | Render a template as a PDF, save the file, and return its URL. | the `url` of the file |
 | `getInfo(): array` | Return the id, name, and creation date of the workspace that owns the API key. | `{id, name, createdAt}` |
 | `getTemplate(string $id): array` | Return one template with its layers. | `{name, id, layers}` |
-| `getVideo(string $id): array` | Beta. Read a video of `POST /v1/templates/renderVideo` by its id: its status, and its URL once it is done. | `{id, status, url?, error?}` |
+| `getVideo(string $id): array` | Read a video of `POST /v1/templates/renderVideo` by its id: its status, and its URL once it is done. | `{id, status, url?, error?}` |
 | `listTemplates(array $options = []): array` | List the templates of the workspace that owns the API key. | a list of `{name, id, layers?}` |
 <!-- methods:end -->
 

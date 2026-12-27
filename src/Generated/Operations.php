@@ -195,8 +195,8 @@ trait Operations
     }
 
     /**
-     * Beta. Read a video of `POST /v1/templates/renderVideo` by its id: its status, and its URL once
-     * it is done. With `stream=true` the answer is the stream of its events, from the latest one, as
+     * Read a video of `POST /v1/templates/renderVideo` by its id: its status, and its URL once it is
+     * done. With `stream=true` the answer is the stream of its events, from the latest one, as
      * `renderVideo` sends them. Use it to wait for a video again after the connection dropped.
      *
      * @param string $id The `id` that `POST /v1/templates/renderVideo` answers. It starts with `vid_`,
