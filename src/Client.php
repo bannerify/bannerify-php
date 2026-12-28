@@ -22,7 +22,7 @@ class Client
 {
     use Operations;
 
-    public const VERSION = '0.7.0';
+    public const VERSION = '0.8.0';
 
     private const SUPPORTED_FORMATS = ['png', 'jpeg', 'webp'];
 
