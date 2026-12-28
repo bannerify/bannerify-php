@@ -15,7 +15,7 @@ use Bannerify\Wire;
 class Modification implements \JsonSerializable
 {
     /** @internal Where a modification has objects, for Wire::encode. */
-    public const SHAPE = ['fields' => ['captions' => ['each' => ['fields' => []]], 'rows' => ['each' => ['fields' => ['data' => ['each' => ['fields' => []]], 'valueStyle' => ['fields' => []], 'keyStyle' => ['fields' => []]]]], 'columns' => ['each' => ['fields' => []]], 'values' => ['fields' => []]]];
+    public const SHAPE = ['fields' => ['captions' => ['each' => ['fields' => []]], 'rows' => ['each' => ['fields' => ['data' => ['each' => ['fields' => []]], 'valueStyle' => ['fields' => []], 'keyStyle' => ['fields' => []]]]], 'columns' => ['each' => ['fields' => []]], 'values' => ['fields' => []], 'style' => ['fields' => []], 'items' => ['each' => ['fields' => []]]]];
 
     /**
      * @param string $name The name of the layer to change. The match is exact and case-sensitive. A
@@ -35,8 +35,9 @@ class Modification implements \JsonSerializable
      * takes { key, value } entries.
      * @param array|null $columns The columns of a table layer, as a column name or as a { key, header,
      * align, width } object
-     * @param string|null $background The fill color of a frame, rectangle or oval layer, or of the box
-     * behind a text or link layer, for example #ff5733. It replaces a gradient or an image fill.
+     * @param string|null $background The fill color of a frame, image, rectangle or oval layer, or of
+     * the box behind a text or link layer, for example #ff5733. It replaces a gradient or an image
+     * fill.
      * @param float|null $size The font size of a text or link layer, in pixels. A layer whose text
      * shrinks to fit starts from this size.
      * @param string|null $icon The icon of an icon layer: an Iconoir name such as CheckCircle, or a
@@ -53,6 +54,16 @@ class Modification implements \JsonSerializable
      * shows or hides the layer.
      * @param array|null $captions The captions that a text layer shows in a video, in place of its
      * text. Each one has the look and the animations of the layer. An image template ignores it.
+     * @param array|null $style CSS properties of a Stack, Grid, text, image, frame, link, clip, icon
+     * or star. Only supplied properties change. A null removes a property. Lengths given as numbers
+     * are in pixels.
+     * @param array|null $items Repeat the single design inside a Stack or Grid for each object. Keys
+     * name text, inline text and image fields in the design. Missing values keep the template
+     * defaults. An empty list clears the layout. A children replacement takes precedence over items.
+     * @param mixed $children What is in a Stack, a Grid, or a text in one of these: a text, one
+     * element, or a list of them. It replaces everything in the layer. An element is { type, props },
+     * with the name of an HTML tag as its type and its style and children in its props, as
+     * JSON.stringify writes it from JSX.
      */
     public function __construct(
         public string $name,
@@ -74,6 +85,9 @@ class Modification implements \JsonSerializable
         public ?array $values = null,
         public mixed $value = null,
         public ?array $captions = null,
+        public ?array $style = null,
+        public ?array $items = null,
+        public mixed $children = null,
     ) {
     }
 
@@ -100,6 +114,9 @@ class Modification implements \JsonSerializable
             values: $data['values'] ?? null,
             value: $data['value'] ?? null,
             captions: $data['captions'] ?? null,
+            style: $data['style'] ?? null,
+            items: $data['items'] ?? null,
+            children: $data['children'] ?? null,
         );
     }
 
