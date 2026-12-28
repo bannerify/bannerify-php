@@ -24,8 +24,6 @@ class Modification implements \JsonSerializable
      * signer name of a signature layer.
      * @param string|null $src The URL of the image for an image layer. It must be a public PNG, JPEG,
      * WebP, or SVG file.
-     * @param string|null $color The color of a text, link, icon or star layer, for example #ff5733.
-     * Other layers ignore it.
      * @param bool|null $visible Show or hide the layer. It works on every layer type.
      * @param string|null $qrcode The content of a QR code layer.
      * @param string|null $barcode The value of a barcode layer.
@@ -35,11 +33,6 @@ class Modification implements \JsonSerializable
      * takes { key, value } entries.
      * @param array|null $columns The columns of a table layer, as a column name or as a { key, header,
      * align, width } object
-     * @param string|null $background The fill color of a frame, image, rectangle or oval layer, or of
-     * the box behind a text or link layer, for example #ff5733. It replaces a gradient or an image
-     * fill.
-     * @param float|null $size The font size of a text or link layer, in pixels. A layer whose text
-     * shrinks to fit starts from this size.
      * @param string|null $icon The icon of an icon layer: an Iconoir name such as CheckCircle, or a
      * set and a name such as lucide:heart.
      * @param string|null $href The URL that a link layer opens when it is clicked in a PDF: an http,
@@ -50,13 +43,14 @@ class Modification implements \JsonSerializable
      * } for a rating pill. The properties panel of the layer lists its fields. A key that the
      * component does not have is ignored.
      * @param mixed $value The main value of the layer, whatever its type: the text of a text layer,
-     * the URL of an image layer, the content of a QR code, the rows of a table, and so on. A boolean
-     * shows or hides the layer.
+     * the URL of an image layer, the content of a QR code, the rows of a table, the fill color of a
+     * frame, and so on. A boolean shows or hides the layer.
      * @param array|null $captions The captions that a text layer shows in a video, in place of its
      * text. Each one has the look and the animations of the layer. An image template ignores it.
-     * @param array|null $style CSS properties of a Stack, Grid, text, image, frame, link, clip, icon
-     * or star. Only supplied properties change. A null removes a property. Lengths given as numbers
-     * are in pixels.
+     * @param array|null $style The look of a layer, as CSS properties: color, fontSize,
+     * backgroundColor and so on. A text, link, image, frame, clip, icon, star, table, Stack and Grid
+     * take it, each with the properties that show on it. Only supplied properties change. A null
+     * removes a property. Lengths given as numbers are in pixels.
      * @param array|null $items Repeat the single design inside a Stack or Grid for each object. Keys
      * name text, inline text and image fields in the design. Missing values keep the template
      * defaults. An empty list clears the layout. A children replacement takes precedence over items.
@@ -69,15 +63,12 @@ class Modification implements \JsonSerializable
         public string $name,
         public ?string $text = null,
         public ?string $src = null,
-        public ?string $color = null,
         public ?bool $visible = null,
         public ?string $qrcode = null,
         public ?string $barcode = null,
         public ?float $star = null,
         public ?array $rows = null,
         public ?array $columns = null,
-        public ?string $background = null,
-        public ?float $size = null,
         public ?string $icon = null,
         public ?string $href = null,
         public ?string $title = null,
@@ -98,15 +89,12 @@ class Modification implements \JsonSerializable
             name: $data['name'],
             text: $data['text'] ?? null,
             src: $data['src'] ?? null,
-            color: $data['color'] ?? null,
             visible: $data['visible'] ?? null,
             qrcode: $data['qrcode'] ?? null,
             barcode: $data['barcode'] ?? null,
             star: $data['star'] ?? null,
             rows: $data['rows'] ?? null,
             columns: $data['columns'] ?? null,
-            background: $data['background'] ?? null,
-            size: $data['size'] ?? null,
             icon: $data['icon'] ?? null,
             href: $data['href'] ?? null,
             title: $data['title'] ?? null,

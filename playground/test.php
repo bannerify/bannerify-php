@@ -67,7 +67,7 @@ if (isset($result['result'])) {
 // Test 2: Create image with Modification objects (type-safe!)
 echo "\n2️⃣ Test: Create image with Modification objects (type-safe)\n";
 $mods = [
-    new Modification(name: 'title', text: 'Type-Safe PHP', color: '#8892BF'),
+    new Modification(name: 'title', text: 'Type-Safe PHP', style: ['color' => '#8892BF']),
     new Modification(name: 'subtitle', text: 'Using typed objects', visible: true)
 ];
 
